@@ -1,17 +1,8 @@
-# Studio Lighting — Architecture and commissioning
+# Architecture v0.2
+ESP32-S3 GPIO7 -> APA106 #1 DIN -> DOUT -> #2 DIN ... #6. Local isolated regulated 5V supplies; common DC ground through coax shield, independent positive rails. Use outdoor-rated cable and weather-protected supplies/fixtures. Initial data resistor 220 ohm near transmitting end of each segment is a bench starting point, not a validated long-coax termination; test cable lengths and adjust/buffer if needed. 100nF local decoupling near each LED. No level shifter in initial trial; 3.3V logic into 5V-powered first LED not guaranteed. Unpowered intermediate LED may break chain or be back-powered by data: power all nodes before driving and test power-loss behavior. Never connect 5V to GPIO.
 
-This is a modular BloomCore project with diagnostics at each layer.
+Touch pins 1,2,4,5,9,10; GPIO6/8 reserved for I2C. Calibration and 60ms debounce retained. SLC serial 115200. Commands HELLO, PING, GET STATUS, GET TOUCH, RECALIBRATE, GET LIGHTS, SET LIGHT id r g b brightness on schedule startMinute endMinute, TOGGLE id, ALL ON/OFF, SET MAP pad action (0 none,1–6 toggle,7 all on,8 all off), TIMER id minutes, SET CLOCK epoch offsetMinutes, SAVE, TEST RGB. Settings saved in separate studio02 Preferences namespace. Host time refreshed every minute when connected; no RTC, DST offset requires resync. After cold boot scheduled outputs off until sync. Sensor registry and future relay hardware not implemented.
 
-**Initial room:** 12 x 24 ft studio, Bellota door on north wall far left, main door center of west wall, desk centered east wall. Desired southwest exterior light.
+Damaged charger board: no battery, inspect and verify safe power operation before PC connection; replace if damage is unsafe. Future mains/heated floor control requires listed equipment and qualified electrical installation, independent thermostat/thermal limits.
 
-**V0.1:** USB ESP32-S3 capacitive input controller, desktop light-zone simulator, diagnostics and editable GPIO-to-action map. No physical lamp wiring or Wi-Fi lamp nodes yet.
-
-**Touch pins:** GPIO1,2,4,5,9,10. Reserve GPIO6/8 for optional I2C OLED and GPIO7 for optional APA106 indicator. At startup leave all pads untouched for approximately 1.5 seconds. Check live values with GET TOUCH; long wires and wet copper surfaces can cause false touches.
-
-**Host protocol:** USB CDC 115200 baud, SLC|IDENTITY|fw=0.1.0|hw=ESP32-S3|touch=6. Commands: HELLO, PING, GET STATUS, GET TOUCH, RECALIBRATE. Touch events: SLC|TOUCH|gpio=N|event=press|raw=VALUE. Host refuses touch commands until matching identity arrives.
-
-**Planned future modules:** each remote light is a separately powered receiver with authenticated Wi-Fi commands, acknowledgements, offline status, and defined power-on defaults. Sensors/automations must not bypass local manual controls. Keep physical output status distinct from UI desired state.
-
-**Safety:** This ESP32 has a reported damaged battery charging circuit. With LiPo disconnected, inspect/measure shorts and supply rails before applying USB power; discard if it overheats. Phone chargers should be quality, appropriately rated supplies indoors or in outdoor-rated protected enclosures. Never feed GPIO from 120V or directly energize a relay coil from GPIO. For heated-floor or other mains loads, use certified thermostats and switching devices installed with appropriate electrical protection by a qualified electrician, not generic DIY relay modules. Keep manual override and overtemperature limits.
-
-**Validation:** meter-test board power -> flash firmware -> verify SLC USB identity -> check each touch pad and calibration -> verify app maps presses to simulated zones -> disconnect/reconnect and check error handling -> design actual remote lighting receivers separately.
+Commission: compile -> verify serial identity -> one LED RGB -> six short-wire LEDs -> test longest coax segment with actual supplies -> validate all installed nodes and power interruption -> verify schedules, timers, touch and persistence. No optical feedback; software state cannot prove light is physically on.
