@@ -6,6 +6,16 @@ import subprocess, sys, time
 from pathlib import Path
 import serial
 from serial.tools import list_ports
+# Prevent duplicate Windows watchers (including repeated installer runs).
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel.CreateMutexW.restype = wintypes.HANDLE
+    mutex = kernel.CreateMutexW(None, False, "Local\\BloomCoreSolarLightMiniWatcher")
+    if not mutex or ctypes.get_last_error() == 183:
+        sys.exit(0)
 seen=set()
 child=None
 while True:
