@@ -1,13 +1,14 @@
-# Studio Lighting Controller v0.2
+# Studio Lighting Controller — Solar Light Mini v0.3
 
-Six APA106 RGB LEDs, ESP32-S3 GPIO7 RMT (10 MHz, 4/14 tick pulses, RGB), individual local 5V supplies, coax data/common ground. No level shifter in initial bench design; long-run signaling and 3.3V-to-5V logic compatibility must be tested. No mains outputs.
+Standalone ESP32-S3 station, one APA106 and solar panel daylight sensor. Distributed wireless stations are a future extension; v0.2 six-light wired version remains in Git history.
 
 ## Windows
 ```powershell
+git pull
 py -m pip install -r desktop/requirements.txt
 py desktop/studio_lighting.py
 ```
-For optional auto-launch run `py desktop/plug_watch.py` in a separate terminal, or configure it to run at Windows login. Watcher only probes native ESP32 USB 303a:1001 and checks SLC identity.
+Optional plug watcher: `py desktop/plug_watch.py`. Stop app and watcher before flashing.
 
 ## Flash
 ```powershell
@@ -15,9 +16,8 @@ arduino-cli board list
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc" firmware/StudioTouchConsole
 arduino-cli upload -p COM5 --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc" firmware/StudioTouchConsole
 ```
-Use actual COM port and board flash/PSRAM settings. Stop app/watcher before uploading. Only upload after successful compile. Normal upload replaces Happy Jarz application; does not erase all old NVS.
+Use actual port and verified flash/PSRAM board options. Upload only after successful compile. No full erase necessary; separate NVS namespace solar03.
 
-## Controls
-Six independently named lights, RGB, brightness, schedules (24h local), countdown off timers, touch mapping, RGB and touch diagnostics. Apply changes then Save to ESP32. Names stored in PC JSON. Default six pads toggle six respective LEDs. Controller owns lighting even when PC disconnects while ESP32 remains powered. After full power loss, scheduled lights stay off until clock sync; no RTC or Wi-Fi clock yet. Manual override lasts until next schedule boundary. Equal start/end means disabled time window. Timers are volatile. Output indication is commanded state, not physical feedback.
-
-See docs/ARCHITECTURE.md for wiring and commissioning. Build is not yet hardware validated.
+## Wiring and operation
+GPIO7 -> 220 ohm -> APA106 DIN. GPIO4 ADC: solar+ -> 120k -> junction -> 75k -> GND; 100nF from junction to GND. Solar negative to GND. Verify maximum panel open circuit voltage and divider output before attaching GPIO. See docs/ARCHITECTURE.md.
+Default OFF, warm white RGB 255,220,155, brightness 100%, dusk 0.5V, dawn 1.0V, delay 5s. Thresholds are estimated panel volts, not GPIO volts. Apply then save; AUTO runs without PC or clock. No Wi-Fi, schedules or touch input in this first solar prototype. Not yet compiled or physically tested.
