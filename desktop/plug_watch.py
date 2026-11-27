@@ -1,5 +1,5 @@
 """Opt-in USB watcher. Run at Windows login after testing the controller.
-Only probes Espressif native USB VID/PID; verifies exact SLC identity.
+Only probes Espressif native USB VID/PID; verifies exact SLM identity.
 One mini app at a time. Closing the mini suppresses relaunch until unplug.
 """
 import subprocess, sys, time
@@ -20,7 +20,7 @@ while True:
                     while time.monotonic()<until:
                         link.write(b"HELLO\n")
                         line=link.readline().decode(errors="replace").strip()
-                        if line.startswith("SLC|IDENTITY|") and "|lights=6" in line:
+                        if line.startswith("SLM|IDENTITY|") and "|lights=1|solar=4" in line:
                             valid=True;break
                 if valid:
                     seen.add(port)
