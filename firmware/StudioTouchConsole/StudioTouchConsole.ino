@@ -23,7 +23,8 @@ static int offsetMin=0;
 static Preferences prefs;
 static bool outputState(int i){
  Lamp &l=lamps[i];
- if(!l.scheduled || !clockValid) return l.on;
+ if(!l.scheduled) return l.on;
+ if(!clockValid) return false;
  time_t now=time(nullptr)+offsetMin*60; struct tm t; gmtime_r(&now,&t);
  int m=t.tm_hour*60+t.tm_min;
  bool active=l.start==l.end?false:(l.start<l.end?m>=l.start&&m<l.end:m>=l.start||m<l.end);
@@ -45,14 +46,14 @@ static void report(int i){
  Serial.printf("SLC|LIGHT|id=%d|r=%u|g=%u|b=%u|brightness=%u|on=%u|schedule=%u|start=%u|end=%u|output=%u\n",i+1,l.r,l.g,l.b,l.level,l.on,l.scheduled,l.start,l.end,outputState(i));
 }
 static void allReport(){for(int i=0;i<6;i++)report(i);for(int i=0;i<6;i++)Serial.printf("SLC|MAP|pad=%d|action=%u\n",i+1,mapping[i]);}
-static void setOn(int i,bool on){lamps[i].on=on;overrideState[i]=on;deadline[i]=0;report(i);}
+static void setOn(int i,bool on){outputState(i);lamps[i].on=on;overrideState[i]=on;deadline[i]=0;report(i);}
 static void act(int a){if(a>=1&&a<=6)setOn(a-1,!outputState(a-1));else if(a==7||a==8){for(int i=0;i<6;i++)setOn(i,a==7);}render();}
 static void initLights(){
  for(int i=0;i<6;i++)lamps[i]={255,220,155,100,0,0,1020,420};
  prefs.begin("studio02",false);
  if(prefs.getBytesLength("lamps")==sizeof(lamps))prefs.getBytes("lamps",lamps,sizeof(lamps));
  if(prefs.getBytesLength("map")==sizeof(mapping))prefs.getBytes("map",mapping,sizeof(mapping));
- rmtOK=rmtInit(7,RMT_TX_MODE,RMT_MEM_NUM_BLOCKS_1,10000000);
+ rmtOK=rmtInit(7,RMT_TX_MODE,RMT_MEM_NUM_BLOCKS_2,10000000);
  if(rmtOK)rmtSetEOT(7,0);
  else Serial.println("SLC|ERROR|RMT_INIT");
  render();
@@ -71,7 +72,7 @@ static bool lightingCommand(String s){
  if(s=="TEST RGB"){for(int c=0;c<3;c++){rmt_data_t bits[144]={};for(int k=0;k<144;k++){bool v=(k%24)/8==c;bits[k].level0=1;bits[k].duration0=v?14:4;bits[k].level1=0;bits[k].duration1=v?4:14;}if(rmtOK)rmtWrite(7,bits,144,RMT_WAIT_FOR_EVER);delay(350);}render();return true;}
  return false;
 }
-static void lightTick(){static uint32_t last=0;if(millis()-last<500)return;last=millis();for(int i=0;i<6;i++){if(deadline[i]&&(int32_t)(millis()-deadline[i])>=0)setOn(i,false);}render();}
+static void lightTick(){static uint32_t last=0;static int previous[6]={-1,-1,-1,-1,-1,-1};if(millis()-last<500)return;last=millis();for(int i=0;i<6;i++){if(deadline[i]&&(int32_t)(millis()-deadline[i])>=0)setOn(i,false);int state=outputState(i);if(state!=previous[i]){previous[i]=state;report(i);}}render();}
 
 static const int PINS[6]={1,2,4,5,9,10};
 static float base[6]={0};
