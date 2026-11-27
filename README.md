@@ -8,7 +8,12 @@ git pull
 py -m pip install -r desktop/requirements.txt
 py desktop/studio_lighting.py
 ```
-Optional plug watcher: `py desktop/plug_watch.py`. Stop app and watcher before flashing.
+## Windows automatic USB launch
+Run once from repository root:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\desktop\install_autostart.ps1
+```
+Creates a per-user Startup shortcut and starts the hidden watcher immediately. No administrator required. The watcher checks native ESP32 USB VID/PID and SLM firmware identity; one mini app at a time. Close and unplug/replug to relaunch. To remove the startup shortcut, run the same command with `-Remove`; stop the running watcher separately in Task Manager (pythonw.exe, command line containing plug_watch.py). Stop the app and watcher before flashing. Windows startup installation has not been tested on the target PC.
 
 ## Flash
 ```powershell
